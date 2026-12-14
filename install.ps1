@@ -1,5 +1,5 @@
 # game-ci CLI installer for Windows
-# Usage: irm https://raw.githubusercontent.com/brooklynpacket/game-ci-cli/brooklynpacket/builder/install.ps1 | iex
+# Usage: irm https://raw.githubusercontent.com/game-ci/cli/main/install.ps1 | iex
 #
 # Environment variables:
 #   GAME_CI_VERSION   - Install a specific version (e.g., v0.1.0). Defaults to latest.
@@ -7,7 +7,7 @@
 
 $ErrorActionPreference = 'Stop'
 
-$Repo = "brooklynpacket/game-ci-cli"
+$Repo = "game-ci/cli"
 $InstallDir = if ($env:GAME_CI_INSTALL) { $env:GAME_CI_INSTALL } else { Join-Path $env:USERPROFILE ".game-ci\bin" }
 # Releases ship a .zip, not a bare .exe: the binary is not self-contained, it
 # resolves its own static assets (default-build-script/, platforms/*,

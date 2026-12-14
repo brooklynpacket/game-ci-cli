@@ -81,8 +81,7 @@ jobs:
   update-package-managers:
     name: Update Homebrew tap and Scoop bucket
     needs: checksums
-    # Forks (brooklynpacket/game-ci-cli) have no access to game-ci's tap and bucket.
-    if: github.repository == 'game-ci/cli' && github.event_name == 'release' && needs.checksums.outputs.tag != ''
+    if: github.event_name == 'release' && needs.checksums.outputs.tag != ''
     runs-on: ubuntu-latest
     steps:
       - name: Checkout game-ci/cli

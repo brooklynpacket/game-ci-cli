@@ -7,7 +7,7 @@
 # later) fetches and runs this script by tag/ref instead of reimplementing
 # this logic itself:
 #
-#   curl -fsSL "https://raw.githubusercontent.com/brooklynpacket/game-ci-cli/$VERSION/scripts/install.sh" \
+#   curl -fsSL "https://raw.githubusercontent.com/game-ci/cli/$VERSION/scripts/install.sh" \
 #     | bash -s -- "$VERSION" "$DEST_DIR"
 #
 # Fetching from raw.githubusercontent.com at a specific tag/ref means this
@@ -41,7 +41,7 @@
 
 set -euo pipefail
 
-CLI_REPO="${GAME_CI_CLI_REPO:-brooklynpacket/game-ci-cli}"
+CLI_REPO="game-ci/cli"
 VERSION="${1:-latest}"
 DEST_DIR="${2:-}"
 
