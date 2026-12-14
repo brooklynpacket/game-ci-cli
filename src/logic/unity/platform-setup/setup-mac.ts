@@ -42,6 +42,11 @@ class SetupMac {
       } else {
         await SetupMac.installUnityWithUnityCli(options);
       }
+    } else if (!options.isRunningLocally) {
+      // BrooklynPacket: a runner can have the Editor without the module this target needs (module
+      // folder names are inconsistent, so checking for them is unreliable). Ask the installer to add
+      // the modules; it skips ones that are already there.
+      await SetupMac.installModules(options, useUnityHub);
     }
 
     SetupMac.setEnvironmentVariables(options);
@@ -133,6 +138,46 @@ class SetupMac {
       }
     } catch (error) {
       throw new Error(`There was an error installing the Unity Editor with the Unity CLI. See logs above for details. ${error}`);
+    }
+  }
+
+  /**
+   * Installs the target platform's modules into an Editor that is already installed. A failure is
+   * only a warning: the modules are often there already, and the build itself reports a missing one.
+   */
+  private static async installModules(options: Options, useUnityHub: boolean) {
+    const editorFolder = `${SetupMac.unityEditorInstallPath}/${options.engineVersion}`;
+
+    try {
+      const commands: string[] = [];
+      if (useUnityHub) {
+        commands.push(`${this.unityHubExecPath} -- --headless install-modules \
+          --version ${options.engineVersion} \
+          ${SetupMac.getModuleParametersForTargetPlatform(options.targetPlatform)} \
+          --childModules`);
+      } else {
+        const unityCliHome = `${process.env.HOME}/.unity`;
+        const unityCli = `"${unityCliHome}/bin/unity"`;
+        const installScript = `"${unityCliHome}/install.sh"`;
+        if (!fs.existsSync(`${unityCliHome}/bin/unity`)) {
+          commands.push(
+            `mkdir -p "${unityCliHome}" && curl -fsSL ${SetupMac.unityCliInstallScriptUrl} -o ${installScript}`,
+            `UNITY_CLI_HOME="${unityCliHome}" bash ${installScript}`,
+          );
+        }
+        commands.push(`${unityCli} install-modules \
+          --editor-version ${options.engineVersion} \
+          ${SetupMac.getUnityCliModuleArgument(options.targetPlatform)} \
+          ${SetupMac.getArchitectureArgument()} \
+          --download-directory "${editorFolder}" \
+          --child-modules --accept-eula --yes --non-interactive`);
+      }
+
+      for (const command of commands) {
+        await System.run(command, undefined, { silent: false });
+      }
+    } catch (error) {
+      log.warning(`Could not install modules for ${options.targetPlatform} into ${editorFolder}: ${error}`);
     }
   }
 

@@ -15,37 +15,115 @@ describe("SetupMac", () => {
   // Unity Hub 4 removed the headless `install` command, so CI installs the Editor with the
   // Unity CLI and only installs Unity Hub when a Hub version is pinned.
   it("does not install Unity Hub when no Hub version is pinned", async () => {
-    // The Editor path exists, so setup() has nothing to install.
+    // The Editor path exists, so setup() only installs modules, with the Unity CLI.
     fs.existsSync = mock((path: string) => !path.includes("Hub.app")) as any;
-    const systemRunMock = mock(() => Promise.resolve({ status: { code: 0 }, output: "" }));
-    System.run = systemRunMock as any;
+    const commands: string[] = [];
+    System.run = mock((command: string) => {
+      commands.push(command);
+
+      return Promise.resolve({ status: { code: 0 }, output: "" });
+    }) as any;
 
     await SetupMac.setup({
       isRunningLocally: false,
       unityHubVersionOnMac: "",
       engineVersion: "2021.3.16f1",
+      targetPlatform: "Android",
     } as any);
 
-    expect(systemRunMock).not.toHaveBeenCalled();
+    expect(commands.some((command) => command.includes("brew") || command.includes("Unity Hub"))).toBe(false);
   });
 
   it("pins the cask version when unityHubVersionOnMac is explicitly set", async () => {
     fs.existsSync = mock((path: string) => !path.includes("Hub.app")) as any;
-    let capturedCommand = "";
-    const systemRunMock = mock((command: string) => {
-      capturedCommand = command;
+    const commands: string[] = [];
+    System.run = mock((command: string) => {
+      commands.push(command);
 
       return Promise.resolve({ status: { code: 0 }, output: "" });
-    });
-    System.run = systemRunMock as any;
+    }) as any;
 
     await SetupMac.setup({
       isRunningLocally: false,
       unityHubVersionOnMac: "3.19.5",
       engineVersion: "2021.3.16f1",
+      targetPlatform: "Android",
     } as any);
 
-    expect(capturedCommand).toBe("brew install --cask unity-hub@3.19.5");
+    expect(commands[0]).toBe("brew install --cask unity-hub@3.19.5");
+  });
+
+  describe("when the Editor is already installed", () => {
+    const editorInstalled = (path: string) => !path.includes("/.unity/bin/unity");
+
+    async function runSetup(overrides: Record<string, unknown>, existsSync: (path: string) => boolean) {
+      fs.existsSync = mock(existsSync) as any;
+      const commands: string[] = [];
+      System.run = mock((command: string) => {
+        commands.push(command);
+
+        return Promise.resolve({ status: { code: 0 }, output: "" });
+      }) as any;
+      await SetupMac.setup({
+        isRunningLocally: false,
+        unityHubVersionOnMac: "",
+        engineVersion: "6000.0.40f1",
+        targetPlatform: "Android",
+        ...overrides,
+      } as any);
+
+      return commands;
+    }
+
+    it("installs the target's modules with the Unity CLI", async () => {
+      const commands = await runSetup({}, () => true);
+
+      expect(commands).toHaveLength(1);
+      expect(commands[0]).toContain("install-modules");
+      expect(commands[0]).toContain("--editor-version 6000.0.40f1");
+      expect(commands[0]).toContain("--module android");
+      expect(commands[0]).toContain('--download-directory "/Applications/Unity/Hub/Editor/6000.0.40f1"');
+      expect(commands[0]).toContain("--non-interactive");
+      expect(commands[0]).not.toContain(" install 6000");
+    });
+
+    it("installs the Unity CLI first when it is missing", async () => {
+      const commands = await runSetup({}, editorInstalled);
+
+      expect(commands[0]).toContain("curl -fsSL https://public-cdn.cloud.unity3d.com/hub/prod/cli/install.sh");
+      expect(commands.at(-1)).toContain("install-modules");
+    });
+
+    it("uses Unity Hub's install-modules when a Hub version is pinned", async () => {
+      const commands = await runSetup({ unityHubVersionOnMac: "3.19.5" }, () => true);
+
+      expect(commands).toHaveLength(1);
+      expect(commands[0]).toContain("--headless install-modules");
+      expect(commands[0]).toContain("--version 6000.0.40f1");
+      expect(commands[0]).toContain("--module android");
+    });
+
+    it("does not fail the build when installing modules fails", async () => {
+      fs.existsSync = (() => true) as any;
+      System.run = mock(async () => {
+        throw new Error("installer failed");
+      }) as any;
+
+      await SetupMac.setup({
+        isRunningLocally: false,
+        unityHubVersionOnMac: "",
+        engineVersion: "6000.0.40f1",
+        targetPlatform: "Android",
+      } as any);
+
+      expect(System.run).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves a local Editor alone", async () => {
+      const commands = await runSetup({ isRunningLocally: true }, () => true);
+
+      expect(commands).toHaveLength(0);
+    });
   });
 
   // Regression test for a real bug: installUnity's --version flag read
