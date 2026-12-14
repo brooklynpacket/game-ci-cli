@@ -23,7 +23,7 @@
 
 set -euo pipefail
 
-REPO="game-ci/cli"
+REPO="brooklynpacket/game-ci-cli"
 TAG="${1:?Usage: cut-release.sh <tag> [notes-file]}"
 NOTES_FILE="${2:-}"
 COMMIT="$(git rev-parse HEAD)"

@@ -1,6 +1,6 @@
 #!/bin/sh
 # game-ci CLI installer
-# Usage: curl -fsSL https://raw.githubusercontent.com/game-ci/cli/main/install.sh | sh
+# Usage: curl -fsSL https://raw.githubusercontent.com/brooklynpacket/game-ci-cli/brooklynpacket/builder/install.sh | sh
 #
 # Environment variables:
 #   GAME_CI_VERSION   - Install a specific version (e.g., v0.1.0). Defaults to latest.
@@ -21,7 +21,7 @@
 
 set -e
 
-REPO="game-ci/cli"
+REPO="brooklynpacket/game-ci-cli"
 INSTALL_DIR="${GAME_CI_INSTALL:-$HOME/.game-ci/bin}"
 VERSION="${GAME_CI_VERSION:-latest}"
 
@@ -64,7 +64,7 @@ trap cleanup EXIT INT TERM
 case "$(uname -s)" in
   MINGW* | MSYS* | CYGWIN*)
     warn "For Windows, consider using install.ps1 instead:"
-    warn "  irm https://raw.githubusercontent.com/game-ci/cli/main/install.ps1 | iex"
+    warn "  irm https://raw.githubusercontent.com/brooklynpacket/game-ci-cli/brooklynpacket/builder/install.ps1 | iex"
     ;;
 esac
 
@@ -73,7 +73,7 @@ esac
 # being run via `sh`. Invoke it explicitly with bash rather than letting it
 # be sourced by whatever /bin/sh happens to be.
 command -v bash > /dev/null 2>&1 || error \
-  "bash is required to install the game-ci CLI. Install bash and re-run, or on Windows use install.ps1: irm https://raw.githubusercontent.com/game-ci/cli/main/install.ps1 | iex"
+  "bash is required to install the game-ci CLI. Install bash and re-run, or on Windows use install.ps1: irm https://raw.githubusercontent.com/brooklynpacket/game-ci-cli/brooklynpacket/builder/install.ps1 | iex"
 
 # Prefer a scripts/install.sh sitting next to this script (a real checkout:
 # action.yml runs "${GITHUB_ACTION_PATH}/install.sh", and contributors run
@@ -113,11 +113,11 @@ else
   # Piped install (no checkout). Fetch the installer at the ref matching the
   # version being installed where one was requested, so the install logic is
   # versioned with the release it installs (see scripts/install.sh's header);
-  # fall back to main when installing "latest".
+  # fall back to brooklynpacket/builder when installing "latest".
   if [ -n "${GAME_CI_VERSION:-}" ]; then
     INSTALLER_REF="$GAME_CI_VERSION"
   else
-    INSTALLER_REF="main"
+    INSTALLER_REF="brooklynpacket/builder"
   fi
 
   TMP_DIR=$(mktemp -d 2>/dev/null || mktemp -d -t game-ci)
@@ -128,13 +128,13 @@ else
   if ! fetch_installer "$INSTALLER_URL" "$INSTALLER"; then
     # scripts/install.sh only exists from v0.1.31 onwards; pinning an older
     # GAME_CI_VERSION must still install that older release, so fall back to
-    # main's copy of the installer rather than failing. The release being
+    # brooklynpacket/builder's copy of the installer rather than failing. The release being
     # installed is unaffected - only which install logic downloads it.
-    if [ "$INSTALLER_REF" = "main" ]; then
+    if [ "$INSTALLER_REF" = "brooklynpacket/builder" ]; then
       error "Could not download the installer from ${INSTALLER_URL}"
     fi
-    warn "No installer at ref ${INSTALLER_REF}; falling back to main."
-    INSTALLER_URL="https://raw.githubusercontent.com/${REPO}/main/scripts/install.sh"
+    warn "No installer at ref ${INSTALLER_REF}; falling back to brooklynpacket/builder."
+    INSTALLER_URL="https://raw.githubusercontent.com/${REPO}/brooklynpacket/builder/scripts/install.sh"
     fetch_installer "$INSTALLER_URL" "$INSTALLER" \
       || error "Could not download the installer from ${INSTALLER_URL}"
   fi
