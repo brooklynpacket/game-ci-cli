@@ -7,7 +7,8 @@ namespace UnityBuilderAction.Input
 {
   public static class AndroidSettings
   {
-    public static void Apply(Dictionary<string, string> options)
+    // Keystore settings, split out so build profile builds can apply them too.
+    public static void ApplyPasswords(Dictionary<string, string> options)
     {
 #if UNITY_2019_1_OR_NEWER
       if (options.TryGetValue("androidKeystoreName", out string keystoreName) && !string.IsNullOrEmpty(keystoreName))
@@ -28,7 +29,12 @@ namespace UnityBuilderAction.Input
       string keyaliasPass;
       if (options.TryGetValue("androidKeyaliasPass", out keyaliasPass) && !string.IsNullOrEmpty(keyaliasPass))
         PlayerSettings.Android.keyaliasPass = keyaliasPass;
-      
+    }
+
+    public static void Apply(Dictionary<string, string> options)
+    {
+      ApplyPasswords(options);
+
       string androidTargetSdkVersion;
       if (options.TryGetValue("androidTargetSdkVersion", out androidTargetSdkVersion) && !string.IsNullOrEmpty(androidTargetSdkVersion))
       {

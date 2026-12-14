@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Linq;
-using System.Reflection;
 using UnityBuilderAction.Input;
 using UnityBuilderAction.Reporting;
 using UnityBuilderAction.Versioning;
@@ -51,9 +50,26 @@ namespace UnityBuilderAction
         // No need to set active profile, as already set by `-activeBuildProfile` CLI argument.
         Debug.Log($"build profile: {buildProfile.name}");
 
+        // BrooklynPacket: the profile's Android export type decides between .apk and .aab once it is
+        // active, so match the output path to it or Gradle fails on the mismatch.
+        string buildPath = options["customBuildPath"];
+        if (EditorUserBuildSettings.buildAppBundle && buildPath.EndsWith(".apk"))
+        {
+          Debug.Log($"Build profile {buildProfile.name} exports an App Bundle; changing output from .apk to .aab");
+          buildPath = buildPath.Substring(0, buildPath.Length - 4) + ".aab";
+        }
+        else if (!EditorUserBuildSettings.buildAppBundle && buildPath.EndsWith(".aab"))
+        {
+          Debug.Log($"Build profile {buildProfile.name} exports an APK; changing output from .aab to .apk");
+          buildPath = buildPath.Substring(0, buildPath.Length - 4) + ".apk";
+        }
+
+        // BrooklynPacket: build profiles don't store keystore passwords, so apply them when given.
+        AndroidSettings.ApplyPasswords(options);
+
         var buildPlayerWithProfileOptions = new BuildPlayerWithProfileOptions {
           buildProfile = buildProfile,
-          locationPathName = options["customBuildPath"],
+          locationPathName = buildPath,
           options = buildOptions,
         };
         buildPlayer = () => BuildPipeline.BuildPlayer(buildPlayerWithProfileOptions);
@@ -87,25 +103,8 @@ namespace UnityBuilderAction
         }
       }
 
-      // Execute default AddressableAsset content build, if the package is installed.
-      // Version defines would be the best solution here, but Unity 2018 doesn't support that,
-      // so we fall back to using reflection instead.
-      var addressableAssetSettingsType = Type.GetType(
-        "UnityEditor.AddressableAssets.Settings.AddressableAssetSettings,Unity.Addressables.Editor");
-      if (addressableAssetSettingsType != null)
-      {
-        // ReSharper disable once PossibleNullReferenceException, used from try-catch
-        try
-        {
-          addressableAssetSettingsType.GetMethod("CleanPlayerContent", BindingFlags.Static | BindingFlags.Public)
-                .Invoke(null, new object[] {null});
-          addressableAssetSettingsType.GetMethod("BuildPlayerContent", new Type[0]).Invoke(null, new object[0]);
-        }
-        catch (Exception e)
-        {
-          Debug.LogError($"Failed to run default addressables build:\n{e}");
-        }
-      }
+      // BrooklynPacket: no default Addressables content build here. It built the wrong target for
+      // projects with a custom Addressables build pipeline; those projects build their own content.
 
       // Perform build
       BuildReport buildReport = buildPlayer();
