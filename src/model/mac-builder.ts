@@ -30,7 +30,7 @@ class MacBuilder {
   }
 
   public static async run(options: Options, silent = false) {
-    const { cliDistPath, engine, activateOnly, returnLicenseOnly } = options;
+    const { cliDistPath, engine, activateOnly, returnLicenseOnly, buildMethod } = options;
     log.warning('running the process');
     const macRun = await System.run(`bash ${cliDistPath}/platforms/mac/entrypoint.sh`, undefined, {
       silent,
@@ -49,7 +49,7 @@ class MacBuilder {
 
     switch (engine) {
       case 'unity':
-        UnityBuildValidation.validateBuild(macRun.output);
+        UnityBuildValidation.validateBuild(macRun.output, buildMethod);
         break;
     }
   }

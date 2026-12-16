@@ -154,6 +154,13 @@ if [ "$MANUAL_EXIT" = "true" ]; then
   QUIT_FLAG=""
 fi
 
+# ENABLE_GPU=true skips -nographics, for builds that need a graphics device
+# (e.g. shader work).
+GRAPHICS_FLAG="-nographics"
+if [ "$ENABLE_GPU" = "true" ]; then
+  GRAPHICS_FLAG=""
+fi
+
 # BUILD_PROFILE (Unity 6) determines the target itself, so -buildTarget is
 # omitted when one is set - matches real unity-builder's own handling.
 #
@@ -178,7 +185,7 @@ run_unity_build() {
     -logFile - \
     $QUIT_FLAG \
     -batchmode \
-    -nographics \
+    $GRAPHICS_FLAG \
     -username "$UNITY_EMAIL" \
     -password "$UNITY_PASSWORD" \
     -customBuildName "$BUILD_NAME" \

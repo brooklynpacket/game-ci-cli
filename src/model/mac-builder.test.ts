@@ -85,4 +85,11 @@ describe('MacBuilder.run build validation', () => {
 
     expect(validateMock).toHaveBeenCalled();
   });
+
+  it('accepts a custom build method that exits 0 without printing build results', async () => {
+    System.run = mock(() => Promise.resolve({ output: 'Build succeeded', error: '' })) as any;
+
+    await MacBuilder.run({ ...baseOptions, buildMethod: 'MyCompany.Secrets.SetSecrets' });
+    await expect(MacBuilder.run({ ...baseOptions, buildMethod: '' })).rejects.toThrow(/error building the project/);
+  });
 });

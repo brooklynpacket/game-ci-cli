@@ -176,7 +176,7 @@ class Docker {
       switch (engine) {
         case "unity":
           if (!activateOnly && !runTests) {
-            UnityBuildValidation.validateBuild(dockerRun.output);
+            UnityBuildValidation.validateBuild(dockerRun.output, options.buildMethod);
           }
           break;
       }

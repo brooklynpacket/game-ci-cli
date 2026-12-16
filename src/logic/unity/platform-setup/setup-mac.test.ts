@@ -82,7 +82,7 @@ describe("SetupMac", () => {
       expect(commands[0]).toContain("install-modules");
       expect(commands[0]).toContain("--editor-version 6000.0.40f1");
       expect(commands[0]).toContain("--module android");
-      expect(commands[0]).toContain('--download-directory "/Applications/Unity/Hub/Editor/6000.0.40f1"');
+      expect(commands[0]).toContain('--download-directory "/Applications/Unity/Hub/Editor" ');
       expect(commands[0]).toContain("--non-interactive");
       expect(commands[0]).not.toContain(" install 6000");
     });

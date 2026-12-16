@@ -165,11 +165,13 @@ class SetupMac {
             `UNITY_CLI_HOME="${unityCliHome}" bash ${installScript}`,
           );
         }
+        // --download-directory is the folder that holds the Editors, not the Editor's own folder:
+        // given the latter, the CLI fails with "No editor found for version".
         commands.push(`${unityCli} install-modules \
           --editor-version ${options.engineVersion} \
           ${SetupMac.getUnityCliModuleArgument(options.targetPlatform)} \
           ${SetupMac.getArchitectureArgument()} \
-          --download-directory "${editorFolder}" \
+          --download-directory "${SetupMac.unityEditorInstallPath}" \
           --child-modules --accept-eula --yes --non-interactive`);
       }
 

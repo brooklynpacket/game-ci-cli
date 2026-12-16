@@ -103,7 +103,8 @@ export class BuildOptions implements IOptions {
         default: false,
       })
       .option('enableGpu', {
-        description: String.dedent`Windows only. Installs a Mesa llvmpipe software graphics driver before the build,
+        description: String.dedent`macOS: launches Unity without -nographics, so the build has a graphics device.
+        Windows: installs a Mesa llvmpipe software graphics driver before the build,
         for GPU-less compute-shader/graphics testing.`,
         type: 'boolean',
         demandOption: false,

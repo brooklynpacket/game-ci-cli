@@ -56,6 +56,19 @@ Build failed!
     expect(() => UnityBuildValidation.validateBuild(output)).toThrow(/error building the project/);
   });
 
+  it('accepts output without a Build results section from a custom build method', () => {
+    expect(() =>
+      UnityBuildValidation.validateBuild('some unrelated log output', 'MyCompany.Secrets.SetSecrets'),
+    ).not.toThrow();
+  });
+
+  it('still throws for a custom build method that reports errors in a Build results section', () => {
+    const output = '# Build results #\nErrors: 2\nSize: 0 bytes\n';
+    expect(() => UnityBuildValidation.validateBuild(output, 'MyCompany.Builder.Build')).toThrow(
+      /error building the project/,
+    );
+  });
+
   it('throws when the Build results section is entirely missing', () => {
     expect(() => UnityBuildValidation.validateBuild('some unrelated log output')).toThrow(
       /error building the project/,
